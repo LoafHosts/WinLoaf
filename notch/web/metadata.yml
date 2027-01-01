@@ -1,0 +1,52 @@
+id: "@winloaf/notch"
+metadata:
+  displayName: WinLoaf Notch
+  description: Music, notifications, controls and more at the top of the screen. Written in Rust.
+  tags:
+    - notch
+    - toolbar
+icon: TbLayoutNavbar
+preset: Overlay
+instances: ReplicaByMonitor
+html: <main id="notch"></main>
+js: !include index.js
+css: !include index.css
+
+# Defaults match `Config` in src/seelen.rs.
+settings:
+  - type: color
+    key: accent
+    label: Accent color
+    defaultValue: "#dcc197"
+  - type: color
+    key: card
+    label: Card color
+    allowAlpha: true
+    defaultValue: "#0f0f0c"
+  - type: select
+    key: hide
+    label: Tuck away
+    description: A tucked notch drops down when the pointer touches the top of the screen.
+    defaultValue: covered
+    options:
+      - value: covered
+        label: When a window is under it
+      - value: always
+        label: Always
+      - value: never
+        label: Never, keep the top of the screen free
+  - type: select
+    key: beside
+    label: Beside the time
+    description: What the closed notch shows next to the clock.
+    defaultValue: date
+    options:
+      - value: date
+        label: The date
+      - value: load
+        label: CPU and GPU
+  - type: switch
+    key: replace
+    label: Replace Windows' pop-ups
+    description: Programs stop showing theirs in the corner of the screen. They come back when Seelen is closed.
+    defaultValue: true

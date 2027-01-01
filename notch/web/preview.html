@@ -1,0 +1,137 @@
+<!doctype html>
+<!-- The notch in a normal browser, with made-up data instead of Seelen UI.
+     Build it with scripts\build-notch.ps1, then open notch\dist\preview.html. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>WinLoaf Notch preview</title>
+    <style>
+      *, *::before, *::after { margin: 0; padding: 0; border: 0; outline: none; box-sizing: border-box; user-select: none; }
+    </style>
+    <style>/*__CSS__*/</style>
+    <style>
+      body { background: linear-gradient(160deg, #2b2a5e, #6b4f8f 55%, #e79a7a); }
+    </style>
+  </head>
+  <body>
+    <main id="notch"></main>
+    <script>
+      const now = Date.now();
+      const art = (a, b) => `data:image/svg+xml,${encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="${a}" d="M0 0h9v9H0z"/><path fill="${b}" d="M0 5h9v4H0zM5 3h3v3H5z"/></svg>`,
+      )}`;
+      const pictures = { "cover.webp": art("#4a2a63", "#e0695a"), "chat.webp": art("#5865f2", "#ffffff"), "mail.webp": art("#6d4aff", "#c9bcff") };
+      const session = (name, path, volume, muted = false) => ({ instanceId: name, appId: `exe:${path}`, name, iconPath: path, volume, muted });
+      const note = (id, appUmid, appName, minutes, ...lines) => ({
+        id, appUmid, appName, date: now - minutes * 60000,
+        content: { visual: { binding: { $value: lines.map((line) => ({ text: { $value: line } })) } }, "@activationType": "Foreground" },
+      });
+      const tray = (name, i) => ({ sessionId: `${i}`, executablePath: `C:\\Apps\\${name}.exe`, tooltip: name, isVisible: true });
+      const long = "A_very_long_name_without_any_spaces_that_should_never_make_a_box_wider";
+      const controls = { previous: true, next: true, togglePlayPause: true, seek: true };
+      const screen = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 });
+      const paint = screen.getContext("2d");
+      paint.fillStyle = "#2f6f8f";
+      paint.fillRect(0, 0, 1920, 1080);
+      paint.fillStyle = "#f4efe4";
+      paint.fillRect(240, 180, 900, 600);
+
+      const answers = {
+        get_self_token: { token: "", endpoint: "" },
+        state_get_settings: { dateFormat: "ddd D MMM, hh:mm A", activeIconPacks: ["demo"], pollingInterval: 1.5 },
+        get_connected_monitors: [{ id: "one", isPrimary: true, scaleFactor: devicePixelRatio, brightness: 70, rect: { left: 0, top: 0, right: Math.round(innerWidth * devicePixelRatio), bottom: Math.round(innerHeight * devicePixelRatio) } }],
+        get_mouse_position: [0, 9999],
+        get_media_sessions: [
+          { umid: "tunes.exe", title: "Rain on the glass", author: "Quiet Hours Radio", thumbnail: "cover.webp", owner: { name: "Tunes" }, playing: true, default: true, availableControls: controls, timeline: { end: 191e9, position: 63e9, lastUpdatedTime: (now + 11644473600000) * 1e4 } },
+          { umid: "browser", title: long, author: long, owner: { name: "Browser" }, availableControls: { togglePlayPause: true } },
+        ],
+        get_media_devices: [
+          [{ id: "mic", name: "Microphone", isDefaultMultimedia: true }],
+          [
+            { id: "a", name: "Speakers (Desk Audio)", isDefaultMultimedia: true, volume: 0.52, sessions: [
+              session("Tunes", "C:\\Apps\\tunes\\tunes.exe", 0.52), session("Chat", "C:\\Apps\\chat\\chat.exe", 0.45),
+              session(long, "C:\\Apps\\long\\long.exe", 0.8, true), { instanceId: "s", appId: "system", isSystem: true, volume: 0.3 },
+            ] },
+            { id: "b", name: "Headset - Game (Headset Virtual Audio)", volume: 1, sessions: [session("Browser", "C:\\Apps\\browser\\browser.exe", 1)] },
+            { id: "c", name: "Headset - Chat (Headset Virtual Audio)", volume: 1 },
+          ],
+        ],
+        get_notifications: [
+          note(1, "chat", "Chat", 0, "Sam", "are you hopping on tonight? we need a 4th"), note(2, "mail", "Mail", 4, "Invoice for December", "Thanks, received."),
+          note(3, "chat", "Chat", 75, long, long), note(4, "store", "Store", 3000, "An update is ready"),
+        ],
+        get_notifications_mode: "All",
+        get_user_app_windows: [],
+        state_get_icon_packs: [{ id: "demo", metadata: { path: "" }, entries: [
+          { umid: "chat", path: "C:\\Apps\\chat\\chat.exe", icon: { base: "chat.webp" } }, { umid: "mail", icon: { base: "mail.webp" } },
+        ] }],
+        get_focused_app: {},
+        get_key_state: false,
+        get_system_cores: [{ brand: "Demo CPU 9 900X 12-Core Processor", usage: 23 }],
+        get_system_gpus: [{ name: "Demo GPU", usage: 41, dedicatedMemoryTotal: 16.8e9, dedicatedMemoryUsed: 3.3e9 }],
+        get_system_memory: { total: 66.2e9, free: 29.7e9 },
+        get_system_network: [{ received: 1.2e6, transmitted: 9e4 }],
+        get_radios: [{ kind: "WiFi", isEnabled: true }, { kind: "Bluetooth", isEnabled: true }],
+        get_system_dark_mode: true,
+        get_system_night_light_enabled: false,
+        get_system_tray_icons: ["Tunes", "Chat", "Mouse settings", "Security", long, "Game launcher", "Backup"].map(tray),
+        clipboard_get_data: { pinnedIds: ["1"], history: [
+          { id: "1", timestamp: now - 120000, content: { text: "Meet at the station at 7, platform 4" } },
+          { id: "2", timestamp: now - 540000, content: { text: "https://example.com/watch?v=a-made-up-link" } },
+          { id: "3", timestamp: now - 3600000, content: { files: ["C:\\Demo\\notes.txt", "C:\\Demo\\plan.pdf"] } },
+          { id: "4", timestamp: now - 7200000, content: { bitmap: screen.toDataURL("image/webp").split(",")[1] } },
+          { id: "5", timestamp: now - 9000000, content: { text: `${long} ${long}` } },
+        ] },
+      };
+
+      setInterval(() => {
+        const some = (low, high) => low + Math.random() * (high - low);
+        window.emit?.("system::cores-changed", [{ brand: "Demo CPU 9 900X 12-Core Processor", usage: some(10, 60) }]);
+        window.emit?.("system::gpus-changed", [{ name: "Demo GPU", usage: some(5, 95), dedicatedMemoryTotal: 16.8e9, dedicatedMemoryUsed: some(3e9, 6e9) }]);
+        window.emit?.("system::memory-changed", { total: 66.2e9, free: some(28e9, 31e9) });
+        window.emit?.("system::network-changed", [{ received: some(1e5, 4e6), transmitted: some(1e4, 4e5) }]);
+      }, 1500);
+
+      window.answersList = () => answers.get_notifications;
+      window.calls = [];
+      window.__TAURI_INTERNALS__ = {
+        metadata: { currentWindow: { label: btoa("@winloaf/notch?monitorId=one").replaceAll("=", "") } },
+        transformCallback: () => 0,
+        invoke: async (cmd, args) => (calls.push([cmd, args]), structuredClone(answers[cmd])),
+      };
+      window.WebSocket = class {
+        static OPEN = 1;
+        readyState = 1;
+        constructor() {
+          window.emit = (event, payload) => this.onmessage({ data: JSON.stringify({ type: "event", event, payload }) });
+          setTimeout(() => this.onopen());
+        }
+        send() {}
+      };
+      const help = (what, body) => what === "message" && body.app === "chat"
+        ? { id: body.id, launch: "demo", input: { id: "reply", hint: "Send Message" }, buttons: [{ name: "Send", args: "s", sends: true }, { name: "Mark As Read", args: "r", sends: false }, { name: "\u2705", args: "y", sends: false }] }
+        : what === "press" ? { done: true } : what === "volume" ? { up: true } : what === "night" ? !!body.on : what === "shortcuts" ? { taken: body.all.filter((s) => s.key === 76).map((s) => s.name) } : null;
+      window.EventSource = class extends EventTarget {
+        constructor() {
+          super();
+          window.news = (news) => this.onmessage({ data: JSON.stringify(news) });
+          setTimeout(() => news({ up: true }));
+          let t = 0;
+          setInterval(() => this.dispatchEvent(new MessageEvent("beat", { data: Math.abs(Math.sin((t += 0.4)) * Math.random()) })), 45);
+        }
+        close() {}
+      };
+      const web = window.fetch;
+      window.fetch = async (url, options) => String(url).startsWith("http://127.0.0.1:47613/")
+        ? (calls.push(["helper " + url.split("/").pop(), JSON.parse(options.body)]), { json: async () => help(url.split("/").pop(), JSON.parse(options.body)) })
+        : web(url, options);
+      addEventListener("pointermove", (e) => window.emit?.("global-mouse-move", [e.clientX * devicePixelRatio, e.clientY * devicePixelRatio]));
+      new MutationObserver(() => {
+        for (const img of document.querySelectorAll('img[src^="http://asset."]')) {
+          img.src = pictures[decodeURIComponent(img.src).split(/[\\/]/).pop()] ?? "";
+        }
+      }).observe(document.body, { subtree: true, childList: true, attributes: true });
+    </script>
+    <script type="module">/*__JS__*/</script>
+  </body>
+</html>

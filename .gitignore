@@ -1,0 +1,10 @@
+/notch/target/
+/notch/helper/target/
+/notch/setup/target/
+/notch/dist/
+/.private/
+/.env
+*.exe
+*.msi
+*.msix
+*.dmp
