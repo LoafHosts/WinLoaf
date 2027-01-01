@@ -27,16 +27,29 @@ It tucks itself away when a window is under it, and comes back when the pointer 
 
 **[Download the installer](https://github.com/LoafHosts/WinLoaf/releases/latest/download/WinLoaf-Notch-Setup.exe)** and open it. It is one file, and all you need besides it is Windows 11. It lists what it is going to do and waits for your yes:
 
-1. Downloads Seelen UI 2.9.0 from its official GitHub page and checks the file, only if you do not have it. Seelen UI replaces the Windows taskbar with its own dock.
+1. Downloads Seelen UI 2.9.0 from its official GitHub page and checks the file, only if you do not have it. Seelen UI replaces the Windows taskbar with its own dock and starts with Windows.
 2. Deletes an older copy of the notch, if there is one.
 3. Adds the notch and turns it on.
 4. Turns off Seelen UI's own top bar and its pop-ups for volume, brightness, music and messages, because the notch has them.
 5. Runs a small helper beside the notch.
 6. Turns off other programs' pop-ups in the corner while the notch runs. Windows' own warnings stay.
 
+**The first time you are asked two things, please say yes to both:**
+
+- Windows asks for an administrator's permission. Seelen UI has a service that needs it.
+- Seelen UI asks if WinLoaf Notch may open files. The notch starts its helper that way.
+
 Your Seelen UI settings are saved first. Open the installer again to update or remove the notch. Removing puts the settings and pop-ups back.
 
-The installer is not signed, so Windows may say "Windows protected your PC". Choose "More info", then "Run anyway". The checksum of every version is on its [release page](https://github.com/LoafHosts/WinLoaf/releases). Installing on a PC that does not have Seelen UI yet has not been tried.
+The installer is not signed, so Windows may say "Windows protected your PC". Choose "More info", then "Run anyway". The checksum of every version is on its [release page](https://github.com/LoafHosts/WinLoaf/releases).
+
+### If something does not work
+
+| What you see | What to do |
+| --- | --- |
+| "Seelen UI Service not running" | Press OK, open Seelen UI from the Start menu again, and say yes when Windows asks for permission |
+| Night light says "Unavailable", shortcuts do nothing | The helper is not running. Open Seelen UI's settings, go to Security, and let WinLoaf Notch open files |
+| The notch has no keyboard tab | An old version is running. Download the installer again and choose Update |
 
 ## Privacy
 
@@ -76,7 +89,12 @@ cargo test --manifest-path notch\setup\Cargo.toml
 | `notch/helper` | A small Rust program for what a page inside Seelen UI may not do: volume keys, shortcuts, night light, message buttons, pop-ups, Snipping Tool's folders |
 | `notch/setup` | The installer, Rust as well |
 
+Every change on `main` is built and installed on a clean Windows without Seelen UI (`.github/workflows/fresh-install.yml`), once with a yes and once with a no to Seelen UI's question.
+
 What to know before changing it:
+
+- **First start.** Seelen UI gives its service one second to appear after Windows asked for permission, then it gives up. So the installer starts the service itself, in front of its own window, and waits for it. Explorer's list of programs (`shell:AppsFolder`) may not have a new program yet and reports no failure, so Seelen UI is started by its id.
+- **The helper** is started with Seelen UI's `open_file`, which asks the user once. The installer waits for the helper and says so if it does not come. It does not answer the question for anybody.
 
 - **Night light.** What the Store version of Seelen UI 2.9.0 writes for it ends up in a private copy that Windows never reads ([issue 2158](https://github.com/eythaann/Seelen-UI/issues/2158)). The helper is outside that package and writes the real one. Windows skips a record that is not newer than the last and counts in seconds, so each one is stamped at least a second later. Without the helper the button says "Unavailable".
 - **Switches** show a press at once. The next change is sent when Windows has confirmed the one before, so fast presses cannot overtake each other, and the last one stays.

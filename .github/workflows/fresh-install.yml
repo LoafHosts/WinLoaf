@@ -2,7 +2,7 @@
 name: Fresh install
 on:
   push:
-    branches: [try-fresh-install]
+    branches: [main]
 permissions: {}
 concurrency:
   group: fresh-install
