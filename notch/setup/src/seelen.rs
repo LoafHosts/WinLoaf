@@ -9,11 +9,17 @@ use windows::Management::Deployment::{AddPackageOptions, PackageManager};
 use windows::Win32::Foundation::CloseHandle;
 use windows::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
 use windows::Win32::System::Com::Urlmon::URLDownloadToFileW;
+use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
-use windows::core::HSTRING;
+use windows::Win32::UI::Shell::{
+    AO_NONE, ApplicationActivationManager, IApplicationActivationManager, SEE_MASK_NOASYNC,
+    SHELLEXECUTEINFOW, ShellExecuteExW,
+};
+use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+use windows::core::{HSTRING, PCWSTR, w};
 use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
 
 /// The one the notch was tested with. Seelen updates itself later.
@@ -24,6 +30,10 @@ const ADDRESS: &str =
     "https://github.com/eythaann/Seelen-UI/releases/download/v2.9.0/Seelen.UI_2.9.0.0_x64.Msix";
 const SHA256: &str = "409a0578041c418cd14a27fe012da504b16c34a98f0ecaad22b908de83183bf9";
 const FAMILY: &str = "Seelen.SeelenUI_p6yyn03m1894e";
+/// Seelen UI and its service.
+const ITS: [&str; 2] = ["seelen-ui.exe", "slu-service.exe"];
+
+const NO_WINDOW: u32 = 0x0800_0000;
 
 /// The Store package, or the folder of the classic installer.
 pub enum Seelen {
@@ -92,16 +102,10 @@ fn add(file: &Path) -> Result<(), String> {
 /// Closes it the way its own menu does, and waits for its service too. Started before that has
 /// ended, Seelen runs without one.
 pub fn quit(seelen: &Seelen) -> Result<(), String> {
-    const ITS: [&str; 2] = ["seelen-ui.exe", "slu-service.exe"];
     if ITS.iter().all(|name| running(name).is_empty()) {
         return Ok(());
     }
-    let slu = match seelen {
-        Seelen::Package => local_data().join(r"Microsoft\WindowsApps\slu.exe"),
-        Seelen::Folder(folder) => folder.join("slu.exe"),
-    };
-    const NO_WINDOW: u32 = 0x0800_0000;
-    let asked = Command::new(slu)
+    let asked = Command::new(tool(seelen, "slu.exe"))
         .arg("quit")
         .creation_flags(NO_WINDOW)
         .status();
@@ -111,12 +115,98 @@ pub fn quit(seelen: &Seelen) -> Result<(), String> {
         .ok_or("Seelen UI did not close. Close it yourself and try again.".into())
 }
 
-pub fn start(seelen: &Seelen) {
-    let what = match seelen {
-        Seelen::Package => format!(r"shell:AppsFolder\{FAMILY}!App"),
-        Seelen::Folder(folder) => folder.join("seelen-ui.exe").display().to_string(),
+/// Starts it and waits until it really runs.
+pub fn start(seelen: &Seelen, say: &dyn Fn(&str)) -> Result<(), String> {
+    if knows_service() {
+        say("Starting Seelen UI");
+        open(seelen)?;
+    } else {
+        // Its service needs an administrator the first time, and starts Seelen UI itself. Asked
+        // for by Seelen UI, the question can hide behind other windows, and it gives up quickly.
+        say("Starting Seelen UI. Windows asks for your permission, please say yes");
+        start_service(seelen)?;
+    }
+    for _ in 0..3 {
+        if stays(20) {
+            return Ok(());
+        }
+        say("Starting Seelen UI once more");
+        // Opening it while it runs would show its settings.
+        if running(ITS[0]).is_empty() {
+            open(seelen)?;
+        }
+    }
+    Err("Seelen UI did not start. Open it from the Start menu, and say yes if Windows asks for your permission.".into())
+}
+
+/// Seelen UI's service was allowed before, and starts with Windows.
+fn knows_service() -> bool {
+    Command::new("schtasks.exe")
+        .args(["/query", "/tn", r"\Seelen\Seelen UI Service"])
+        .creation_flags(NO_WINDOW)
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+fn start_service(seelen: &Seelen) -> Result<(), String> {
+    let service = HSTRING::from(tool(seelen, ITS[1]).as_os_str());
+    let mut ask = SHELLEXECUTEINFOW {
+        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOASYNC,
+        hwnd: crate::window::current(),
+        lpVerb: w!("runas"),
+        lpFile: PCWSTR(service.as_ptr()),
+        nShow: SW_HIDE.0,
+        ..Default::default()
     };
-    let _ = Command::new("explorer.exe").arg(what).spawn();
+    unsafe { ShellExecuteExW(&mut ask) }.map_err(|e| {
+        format!("Seelen UI cannot run without your permission. Open this program again and say yes when Windows asks. {}", e.message())
+    })
+}
+
+/// By its id. Explorer's list of programs does not have a new one yet, and says nothing about it.
+fn open(seelen: &Seelen) -> Result<(), String> {
+    let done = match seelen {
+        Seelen::Package => unsafe {
+            CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_ALL)
+                .and_then(|windows: IApplicationActivationManager| {
+                    let id = HSTRING::from(format!("{FAMILY}!App"));
+                    windows.ActivateApplication(&id, &HSTRING::new(), AO_NONE)
+                })
+                .map(drop)
+                .map_err(|e| e.message())
+        },
+        // Explorer starts it as the user, whoever runs this.
+        Seelen::Folder(folder) => Command::new("explorer.exe")
+            .arg(folder.join(ITS[0]))
+            .spawn()
+            .map(drop)
+            .map_err(|e| e.to_string()),
+    };
+    done.map_err(|e| format!("Seelen UI could not be started. {e}"))
+}
+
+/// Both of its programs are there for 4 seconds on end. Without its service Seelen UI goes again.
+fn stays(seconds: u64) -> bool {
+    let start = Instant::now();
+    let mut since = None;
+    while start.elapsed() < Duration::from_secs(seconds) {
+        if ITS.iter().any(|name| running(name).is_empty()) {
+            since = None;
+        } else if since.get_or_insert_with(Instant::now).elapsed() > Duration::from_secs(4) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+    false
+}
+
+/// One of its programs, where it can be started from.
+fn tool(seelen: &Seelen, name: &str) -> PathBuf {
+    match seelen {
+        Seelen::Package => local_data().join(r"Microsoft\WindowsApps").join(name),
+        Seelen::Folder(folder) => folder.join(name),
+    }
 }
 
 pub fn wait_for_end(names: &[&str], seconds: u64) -> bool {

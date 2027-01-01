@@ -79,9 +79,9 @@ pub fn install(say: &dyn Fn(&str)) -> Result<(), String> {
     say("Adding the notch");
     let done = copy().and_then(|()| turn_on());
     // The desktop comes back, whatever went wrong.
-    say("Starting Seelen UI");
-    seelen::start(&seelen);
-    done.map_err(|e| format!("The notch could not be added. {e}"))
+    let started = seelen::start(&seelen, say);
+    done.map_err(|e| format!("The notch could not be added. {e}"))?;
+    started.map_err(|e| format!("The notch is in place. {e}"))
 }
 
 pub fn remove(say: &dyn Fn(&str)) -> Result<(), String> {
@@ -96,11 +96,9 @@ pub fn remove(say: &dyn Fn(&str)) -> Result<(), String> {
     seelen::wait_for_end(&[HELPER], 40);
     say("Removing the notch");
     let done = put_back().and_then(|()| delete(copies(&widgets())));
-    if let Some(seelen) = &seelen {
-        say("Starting Seelen UI");
-        seelen::start(seelen);
-    }
-    done.map_err(|e| format!("The notch could not be removed. {e}"))
+    let started = seelen.map_or(Ok(()), |seelen| seelen::start(&seelen, say));
+    done.map_err(|e| format!("The notch could not be removed. {e}"))?;
+    started
 }
 
 fn delete(folders: Vec<PathBuf>) -> io::Result<()> {

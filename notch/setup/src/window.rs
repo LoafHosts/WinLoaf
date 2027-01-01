@@ -93,8 +93,13 @@ static WINDOW: AtomicIsize = AtomicIsize::new(0);
 static PRESSED: AtomicI32 = AtomicI32::new(0);
 static RESULT: Mutex<Option<std::result::Result<(), String>>> = Mutex::new(None);
 
+/// The window that is open, so that Windows asks in front of it.
+pub fn current() -> HWND {
+    HWND(WINDOW.load(SeqCst) as *mut _)
+}
+
 fn say(text: &str) {
-    let window = HWND(WINDOW.load(SeqCst) as *mut _);
+    let window = current();
     unsafe {
         let _ = SetDlgItemTextW(window, PLAIN, &HSTRING::from(text));
         if let Ok(line) = GetDlgItem(Some(window), PLAIN) {

@@ -55,9 +55,13 @@ fn plan(has_seelen: bool, has_older: bool) -> Vec<Part> {
     let mut all = Vec::new();
     if !has_seelen {
         all.push(format!(
-            "Download Seelen UI {} from its official page (41 MB), check the file and install it. It is a free, open source desktop, and its dock takes the place of the Windows taskbar",
+            "Download Seelen UI {} from its official page (41 MB), check the file and install it. It is a free, open source desktop, its dock takes the place of the Windows taskbar, and it starts with Windows",
             seelen::VERSION
         ));
+        all.push(
+            "Ask for an administrator's permission once. Seelen UI has a service that needs it"
+                .into(),
+        );
     }
     if has_older {
         all.push("Delete the older copy of the notch, so only the new one is loaded".into());

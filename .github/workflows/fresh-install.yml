@@ -1,0 +1,44 @@
+# Installs the notch on a clean Windows that never had Seelen UI.
+name: Fresh install
+on:
+  push:
+    branches: [try-fresh-install]
+permissions: {}
+concurrency:
+  group: fresh-install
+  cancel-in-progress: true
+jobs:
+  install:
+    name: Install on a clean Windows
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the installer
+        shell: pwsh
+        run: scripts/build-notch.ps1 -Package
+      - name: Install like a person would
+        shell: pwsh
+        run: scripts/try-setup.ps1 -Setup "notch/dist/WinLoaf Notch Setup.exe" -Picture desktop.png
+      - name: What is there now
+        if: always()
+        shell: pwsh
+        run: |
+          [Environment]::OSVersion.VersionString
+          Get-AppxPackage Seelen.SeelenUI | Format-List Name, Version, Status
+          Get-Process seelen-ui, slu-service, winloaf-helper -ErrorAction SilentlyContinue | Format-Table Name, Id, StartTime
+          schtasks.exe /query /tn "\Seelen\Seelen UI Service"
+          Get-ChildItem "$env:APPDATA\com.seelen.seelen-ui\widgets" -Recurse -ErrorAction SilentlyContinue | Format-Table Name, Length
+          Get-Content "$env:APPDATA\com.seelen.seelen-ui\settings.json" -ErrorAction SilentlyContinue | Select-Object -First 60
+          Get-ChildItem "$env:LOCALAPPDATA\com.seelen.seelen-ui\logs" -ErrorAction SilentlyContinue | ForEach-Object { "=== $($_.Name)"; Get-Content $_.FullName | Where-Object { $_ -match 'ERROR|WARN|INFO' } | Select-Object -Last 60 }
+          exit 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop
+          path: desktop.png
+          if-no-files-found: ignore
