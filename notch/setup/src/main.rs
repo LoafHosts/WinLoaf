@@ -21,7 +21,11 @@ fn main() {
     let there = steps::installed();
     let choice = ask(
         headline(there),
-        &plan(seelen.is_some(), steps::has_older()),
+        &plan(
+            seelen.is_some(),
+            steps::has_older(),
+            steps::may_open_files().is_none(),
+        ),
         there,
     );
     let done = match choice {
@@ -38,7 +42,7 @@ fn main() {
             "The notch is gone",
             "Your Seelen UI settings are back as they were. Seelen UI itself stays, you can remove it in Windows' settings under Apps.",
         ),
-        (Err(why), _) => tell("That did not work", &why),
+        (Err(why), _) => tell("That did not fully work", &why),
     }
 }
 
@@ -51,7 +55,7 @@ fn headline(there: bool) -> &'static str {
 }
 
 /// Everything that is going to change, before anything does.
-fn plan(has_seelen: bool, has_older: bool) -> Vec<Part> {
+fn plan(has_seelen: bool, has_older: bool, asks: bool) -> Vec<Part> {
     let mut all = Vec::new();
     if !has_seelen {
         all.push(format!(
@@ -72,6 +76,9 @@ fn plan(has_seelen: bool, has_older: bool) -> Vec<Part> {
         "Run a small helper beside it for the volume keys, shortcuts, night light and message buttons".into(),
         "Turn off other programs' pop-ups in the corner while the notch runs. Windows' own warnings stay".into(),
     ]);
+    if asks {
+        all.push("Seelen UI then asks if the notch may open files. Please say yes, it starts its helper that way".into());
+    }
     let seelen = if has_seelen {
         "You have Seelen UI already. It restarts once, and its settings are saved first."
     } else {
@@ -90,7 +97,7 @@ mod tests {
     #[test]
     fn seelen_is_only_announced_to_who_does_not_have_it() {
         let loads = |has| {
-            plan(has, false)
+            plan(has, false, true)
                 .iter()
                 .any(|(_, what)| what.contains("Download"))
         };
@@ -101,6 +108,6 @@ mod tests {
     #[test]
     #[ignore]
     fn the_window_without_seelen() {
-        ask(headline(false), &plan(false, false), false);
+        ask(headline(false), &plan(false, false, true), false);
     }
 }

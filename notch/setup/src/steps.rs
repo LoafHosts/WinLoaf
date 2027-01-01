@@ -81,7 +81,38 @@ pub fn install(say: &dyn Fn(&str)) -> Result<(), String> {
     // The desktop comes back, whatever went wrong.
     let started = seelen::start(&seelen, say);
     done.map_err(|e| format!("The notch could not be added. {e}"))?;
-    started.map_err(|e| format!("The notch is in place. {e}"))
+    started.map_err(|e| format!("The notch is in place. {e}"))?;
+    wait_for_helper(say)
+}
+
+/// What the user told Seelen UI about the notch opening files, if it asked already. The notch
+/// starts its helper that way.
+pub fn may_open_files() -> Option<bool> {
+    let all = read(&data().join("permissions.json")).ok()?;
+    match all["@winloaf/notch"]["open_file"].as_str()? {
+        "allowed" => Some(true),
+        "denied" => Some(false),
+        _ => None,
+    }
+}
+
+fn wait_for_helper(say: &dyn Fn(&str)) -> Result<(), String> {
+    say(if may_open_files().is_none() {
+        "Seelen UI asks if the notch may open files. Please say yes, that starts its helper"
+    } else {
+        "Starting the helper"
+    });
+    // Two minutes to find the question and read it.
+    for _ in 0..240 {
+        if !seelen::running(HELPER).is_empty() {
+            return Ok(());
+        }
+        if may_open_files() == Some(false) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    Err("The notch is in place, but its helper is not running. Night light, shortcuts and the buttons of messages need it.\n\nOpen Seelen UI's settings, go to Security, and let WinLoaf Notch open files.".into())
 }
 
 pub fn remove(say: &dyn Fn(&str)) -> Result<(), String> {

@@ -232,7 +232,7 @@ pub fn end(name: &str) {
     wait_for_end(&[name], 5);
 }
 
-fn running(name: &str) -> Vec<u32> {
+pub fn running(name: &str) -> Vec<u32> {
     let mut found = Vec::new();
     unsafe {
         let Ok(all) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {

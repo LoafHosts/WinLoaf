@@ -566,7 +566,8 @@ fn what_it_replaces_is_off_unless_the_user_wants_it() {
 fn night_light_and_dark_mode_switch() {
     let mut notch = Notch::new();
     notch.open("Controls");
-    assert!(notch.app.view().contains("Unavailable"));
+    let html = notch.app.view();
+    assert!(html.contains("Unavailable") && html.contains("go to Security"));
     notch.data("helper", json!({ "up": true }));
     assert!(!notch.app.view().contains("Unavailable"));
     let todo = notch.act("night", "", 0.0);

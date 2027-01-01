@@ -16,6 +16,7 @@ pub const KINDS: [(&str, Option<Kind>); 5] = [
     ("Files", Some(Kind::Files)),
 ];
 const BARS: &str = r#"<span class="bars"><u></u><u></u><u></u><u></u></span>"#;
+const NO_HELPER: &str = "The notch's helper is not running. Open Seelen UI's settings, go to Security, and let WinLoaf Notch open files.";
 /// More rows than anyone scrolls through, few enough to stay quick.
 const ROWS: usize = 40;
 
@@ -647,7 +648,11 @@ impl App {
         html += r#"</div><div class="toggles">"#;
 
         let mut toggle = |on: bool, class: &str, icon: char, name: &str, say: &str, act: &str| {
-            let keys = self.tip_of(act);
+            let keys = if act == "night" && !self.helper {
+                format!(r#" data-tip="{}""#, e(NO_HELPER))
+            } else {
+                self.tip_of(act)
+            };
             let (act, arg) = act.split_once(' ').unwrap_or((act, ""));
             let on = if on { " on" } else { "" };
             let _ = write!(
@@ -1060,7 +1065,12 @@ impl App {
                 e(&own.unwrap_or_default()),
             );
         }
-        html + r#"</ul><p class="hint">Click a field and press the keys. Backspace clears it. The gray ones are Windows' own and always work.</p>"#
+        let hint = if self.helper {
+            "Click a field and press the keys. Backspace clears it. The gray ones are Windows' own and always work."
+        } else {
+            NO_HELPER
+        };
+        html + &format!(r#"</ul><p class="hint">{hint}</p>"#)
     }
 
     fn countdown(&self) -> String {
