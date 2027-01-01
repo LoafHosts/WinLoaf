@@ -25,7 +25,7 @@ It tucks itself away when a window is under it, and comes back when the pointer 
 
 ## Installing it
 
-You need Windows 11. The installer is one file, `WinLoaf Notch Setup.exe`. Build it as described below, or get it from somebody you trust. It lists what it is going to do and waits for your yes:
+**[Download the installer](https://github.com/LoafHosts/WinLoaf/releases/latest/download/WinLoaf-Notch-Setup.exe)** and open it. It is one file, and all you need besides it is Windows 11. It lists what it is going to do and waits for your yes:
 
 1. Downloads Seelen UI 2.9.0 from its official GitHub page and checks the file, only if you do not have it. Seelen UI replaces the Windows taskbar with its own dock.
 2. Deletes an older copy of the notch, if there is one.
@@ -36,7 +36,7 @@ You need Windows 11. The installer is one file, `WinLoaf Notch Setup.exe`. Build
 
 Your Seelen UI settings are saved first. Open the installer again to update or remove the notch. Removing puts the settings and pop-ups back.
 
-The installer is not signed, so Windows warns about it. Installing on a PC that does not have Seelen UI yet has not been tried.
+The installer is not signed, so Windows may say "Windows protected your PC". Choose "More info", then "Run anyway". The checksum of every version is on its [release page](https://github.com/LoafHosts/WinLoaf/releases). Installing on a PC that does not have Seelen UI yet has not been tried.
 
 ## Privacy
 
@@ -47,7 +47,9 @@ The installer is not signed, so Windows warns about it. Installing on a PC that 
 - Seelen UI saves everything you copy, passwords too. The notch erases those copies until you press "Keep my copies".
 - Notes and reminders stay in the widget's own storage on your PC.
 
-## Building it
+## Building it yourself
+
+Only for changing the notch. To use it, the installer above is enough.
 
 You need [Rust](https://rustup.rs) with the Visual Studio build tools, and PowerShell 7. `rust-toolchain.toml` picks the version.
 
